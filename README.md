@@ -134,8 +134,23 @@ rust-qa-event-kernel/
   still logged.
 - **The ring buffer is a bounded staging area.** Correctness does not depend on
   its size — it is flushed when full — only throughput does.
-- **`v0.1` non-goals:** threads, async, network, persistence, priorities, TTL,
-  serialization. Single-threaded and in-memory by design.
+## Limitations / Next steps
+
+`v0.1` is deliberately small. Current limitations, all by design:
+
+- **Single-threaded.** No concurrency, no `async`. The dispatcher runs on one thread.
+- **In-memory only.** No persistence; the `ReplayLog` lives in process memory.
+- **No serialization.** Messages and the replay log are not (yet) `serde`-able, so
+  traces cannot be saved to disk or shipped between processes.
+- **No priorities / TTL / backpressure signalling** beyond ring fullness.
+- **Receipt forgery via caller `unsafe`.** A consumer can fabricate a
+  `DeliveryReceipt` only by writing their own `std::mem::transmute` — i.e. by
+  leaving safe Rust in their own code. The crate's guarantee (no construction from
+  *safe* outside code) holds; this is outside that boundary.
+
+Candidate next steps (non-goals for `v0.1`): property-based determinism fuzzing,
+a `no_std + alloc` feature, an optional `serde` replay trace, and a criterion
+throughput-regression gate.
 
 ## License
 
